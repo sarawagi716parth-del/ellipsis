@@ -1,0 +1,7 @@
+# Web server only (no camera code on the server: face tracking runs in the browser)
+fastapi
+uvicorn
+python-multipart
+numpy
+faster-whisper
+piper-tts

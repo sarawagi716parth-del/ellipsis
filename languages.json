@@ -1,0 +1,26 @@
+{
+  "_comment": "One entry per language pack. whisper = speech recognition language code. voices = Piper voice name prefixes in order of preference; the first one found in the Piper catalogue is downloaded. script = which font the screen uses.",
+  "languages": [
+    {"id": "en", "name": "English (US)", "whisper": "en", "voices": ["en_US-lessac", "en_US-amy", "en_US-ryan", "en_US-"], "script": "latin"},
+    {"id": "en-gb", "name": "English (UK)", "whisper": "en", "voices": ["en_GB-alba", "en_GB-cori", "en_GB-"], "script": "latin"},
+    {"id": "hi", "name": "Hindi", "whisper": "hi", "voices": ["hi_IN-priyamvada", "hi_IN-pratham", "hi_IN-rohan", "hi_IN-"], "script": "indic"},
+    {"id": "es", "name": "Spanish", "whisper": "es", "voices": ["es_ES-davefx", "es_MX-ald", "es_ES-", "es_MX-"], "script": "latin"},
+    {"id": "fr", "name": "French", "whisper": "fr", "voices": ["fr_FR-siwis", "fr_FR-upmc", "fr_FR-"], "script": "latin"},
+    {"id": "de", "name": "German", "whisper": "de", "voices": ["de_DE-thorsten", "de_DE-"], "script": "latin"},
+    {"id": "it", "name": "Italian", "whisper": "it", "voices": ["it_IT-paola", "it_IT-riccardo", "it_IT-"], "script": "latin"},
+    {"id": "pt", "name": "Portuguese (Brazil)", "whisper": "pt", "voices": ["pt_BR-faber", "pt_BR-", "pt_PT-"], "script": "latin"},
+    {"id": "ru", "name": "Russian", "whisper": "ru", "voices": ["ru_RU-irina", "ru_RU-denis", "ru_RU-"], "script": "latin"},
+    {"id": "zh", "name": "Chinese (Mandarin)", "whisper": "zh", "voices": ["zh_CN-huayan", "zh_CN-"], "script": "cjk"},
+    {"id": "ar", "name": "Arabic", "whisper": "ar", "voices": ["ar_JO-kareem", "ar_"], "script": "arabic"},
+    {"id": "tr", "name": "Turkish", "whisper": "tr", "voices": ["tr_TR-dfki", "tr_TR-"], "script": "latin"},
+    {"id": "uk", "name": "Ukrainian", "whisper": "uk", "voices": ["uk_UA-ukrainian_tts", "uk_UA-"], "script": "latin"},
+    {"id": "vi", "name": "Vietnamese", "whisper": "vi", "voices": ["vi_VN-vais1000", "vi_VN-"], "script": "latin"},
+    {"id": "pl", "name": "Polish", "whisper": "pl", "voices": ["pl_PL-gosia", "pl_PL-"], "script": "latin"},
+    {"id": "nl", "name": "Dutch", "whisper": "nl", "voices": ["nl_NL-", "nl_BE-"], "script": "latin"},
+    {"id": "id", "name": "Indonesian", "whisper": "id", "voices": ["id_ID-"], "script": "latin"},
+    {"id": "sw", "name": "Swahili", "whisper": "sw", "voices": ["sw_CD-"], "script": "latin"},
+    {"id": "ne", "name": "Nepali", "whisper": "ne", "voices": ["ne_NP-google", "ne_NP-chitwan", "ne_NP-"], "script": "indic"},
+    {"id": "ml", "name": "Malayalam", "whisper": "ml", "voices": ["ml_IN-meera", "ml_IN-arjun", "ml_IN-"], "script": "indic"},
+    {"id": "te", "name": "Telugu", "whisper": "te", "voices": ["te_IN-padmavathi", "te_IN-maya", "te_IN-venkatesh", "te_IN-"], "script": "indic"}
+  ]
+}

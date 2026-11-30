@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellipsis</title>
+<style>
+  :root { --bg:#16161a; --card:#24242c; --line:#3a3a44; --text:#f0f0f0; --muted:#9a9aa6;
+          --blue:#509bf5; --green:#5acd73; --orange:#ffa532; --yellow:#f5d23c; --red:#f05555; --purple:#b982ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: system-ui, "Segoe UI", "Nirmala UI", "Microsoft YaHei", Arial, sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  h1 { margin: 0 0 4px; font-size: 34px; }
+  .tag { color: var(--muted); margin: 0 0 18px; font-size: 17px; }
+  .card { background: var(--card); border-radius: 14px; padding: 22px; max-width: 660px; }
+  label { display: block; margin: 12px 0 6px; color: var(--muted); font-size: 14px; }
+  select, button { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+                   background: #1c1c22; color: var(--text); }
+  select { width: 100%; }
+  button { cursor: pointer; }
+  button.primary { background: var(--blue); border: none; color: #fff; padding: 12px 20px; margin-top: 18px; font-weight: 600; }
+  button:disabled { opacity: .6; cursor: default; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 14px; line-height: 1.55; }
+  #setupMsg { color: var(--yellow); }
+  #app { display: none; gap: 16px; }
+  #app.on { display: grid; grid-template-columns: 640px 1fr; }
+  .left { position: relative; }
+  video { width: 640px; height: 480px; background: #000; border-radius: 12px; transform: scaleX(-1);
+          object-fit: cover; border: 6px solid var(--line); display: block; }
+  #banner { position: absolute; left: 14px; right: 14px; bottom: 16px; background: rgba(0,0,0,.78);
+            border-radius: 10px; padding: 12px 14px; font-weight: 600; display: none; }
+  #noface { position: absolute; left: 20px; top: 16px; color: var(--red); font-weight: 700; display: none; }
+  .panel { background: var(--card); border-radius: 12px; padding: 16px; }
+  #status { border: 2px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 22px; font-weight: 700; }
+  .row { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .bar { height: 10px; background: #3f3f48; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; width: 0; background: var(--green); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { padding: 4px 10px; border-radius: 999px; background: #2e2e38; color: #6c6c78; font-size: 13px; }
+  .chip.on { background: #26603a; color: #fff; }
+  .who { font-size: 12px; letter-spacing: 1px; margin-top: 14px; font-weight: 700; }
+  .text { font-size: 18px; line-height: 1.45; min-height: 52px; margin-top: 4px; }
+  .stats { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; font-size: 14px; line-height: 1.6; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btns button { font-size: 13px; padding: 8px 10px; }
+  @media (max-width: 1120px) { #app.on { grid-template-columns: 1fr; } video { width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Ellipsis</h1>
+  <p class="tag">A speaking partner that waits while you think. Practise any language out loud.</p>
+
+  <div id="setup" class="card">
+    <label for="lang">Language</label>
+    <select id="lang"><option>Loading...</option></select>
+    <label for="level">Level</label>
+    <select id="level">
+      <option value="beginner">Beginner</option>
+      <option value="intermediate">Intermediate</option>
+      <option value="advanced">Advanced</option>
+    </select>
+    <button id="start" class="primary">Start talking</button>
+    <div id="setupMsg" class="note"></div>
+    <div class="note">
+      <b>How to use it:</b> allow the camera and microphone. Look at the screen with your mouth closed for 3 seconds.
+      Then answer the questions out loud. Pause to think whenever you like: look away and it waits. Look back with
+      your mouth closed and it answers.<br>
+      <b>Privacy:</b> your video never leaves this browser, because the face tracking runs here. Only the audio of each
+      answer is sent to the server, and nothing is stored.<br>
+      Works best in Chrome or Edge on a laptop. Headphones help.
+    </div>
+  </div>
+
+  <div id="app">
+    <div class="left">
+      <video id="cam" autoplay playsinline muted></video>
+      <div id="noface">NO FACE FOUND</div>
+      <div id="banner"></div>
+    </div>
+    <div class="panel">
+      <div id="status">Starting...</div>
+      <div class="row" id="waitline"></div>
+      <div class="bar"><div id="waitbar"></div></div>
+      <div class="row" id="why"></div>
+      <div class="chips">
+        <span class="chip" id="c_gaze">looking away</span><span class="chip" id="c_head">head turned</span>
+        <span class="chip" id="c_lips">lips moving</span><span class="chip" id="c_open">mouth open</span>
+      </div>
+      <div class="who" style="color:var(--blue)">YOU</div>
+      <div class="text" id="you"></div>
+      <div class="who" style="color:var(--purple)" id="aiName">ELLIPSIS</div>
+      <div class="text" id="ai"></div>
+      <div class="stats">
+        <div id="stats1"></div>
+        <div id="stats2" style="color:var(--muted)"></div>
+        <div class="row" style="margin-top:4px">Microphone</div>
+        <div class="bar"><div id="micbar" style="background:var(--blue)"></div></div>
+      </div>
+      <div class="btns">
+        <button id="plainBtn">Plain 1-second timer: OFF (press p)</button>
+        <button id="recalBtn">Recalibrate (r)</button>
+        <button id="stopBtn">Stop</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $ = (id) => document.getElementById(id);
+const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const CFG = { plainWait: 1.0, baseWait: 0.7, awayExtra: 2.5, lipsExtra: 1.0, openExtra: 0.6, maxWait: 4.0,
+              settle: 0.5, calib: 3.0, minSpeech: 0.3, maxTurn: 25, prerollS: 0.5 };
+const TOPICS = ["your day", "your favourite food", "your family", "your hometown", "a movie you like",
+                "your plans for the weekend", "your dream job", "a festival you enjoy", "your college", "a hobby"];
+let APP = "Ellipsis", LANG = "en", LEVEL = "beginner", TOPIC = TOPICS[0];
+
+// ------------------------------------------------------------ setup screen
+async function loadConfig(first) {
+  try {
+    const c = await (await fetch("/api/config")).json();
+    APP = c.name || APP;
+    document.title = APP;
+    $("title").textContent = APP;
+    $("aiName").textContent = APP.toUpperCase();
+    if (first) {
+      const sel = $("lang");
+      sel.innerHTML = "";
+      for (const l of c.languages) {
+        const o = document.createElement("option");
+        o.value = l.id;
+        o.textContent = l.name + (l.ready ? "" : "   (downloads a voice pack)");
+        sel.appendChild(o);
+      }
+    }
+    $("setupMsg").textContent = c.ready ? "" : "The server is warming up (" + c.note + "). You can start; the first reply may be slow.";
+    if (!c.ready) setTimeout(() => loadConfig(false), 4000);
+  } catch (e) {
+    $("setupMsg").textContent = "Cannot reach the server. Is it running?";
+  }
+}
+loadConfig(true);
+
+// ------------------------------------------------------------ face numbers (same maths as face.py)
+const P = (lm, i, w, h) => [lm[i].x * w, lm[i].y * h];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+
+function mouthOpen(lm, w, h) {
+  const width = dist(P(lm, 78, w, h), P(lm, 308, w, h));
+  return width < 1e-6 ? 0 : dist(P(lm, 13, w, h), P(lm, 14, w, h)) / width;
+}
+function oneEye(lm, w, h, iris, ca, cb, top, bot) {
+  const ip = P(lm, iris, w, h), a = P(lm, ca, w, h), b = P(lm, cb, w, h);
+  const ev = [b[0] - a[0], b[1] - a[1]];
+  const len2 = ev[0] * ev[0] + ev[1] * ev[1];
+  if (len2 < 1e-6) return [null, null];
+  const hz = ((ip[0] - a[0]) * ev[0] + (ip[1] - a[1]) * ev[1]) / len2;
+  const t = P(lm, top, w, h), bt = P(lm, bot, w, h);
+  if (dist(t, bt) / Math.sqrt(len2) < 0.12) return [hz, null];  // blinking
+  return [hz, (ip[1] - t[1]) / (bt[1] - t[1])];
+}
+function gaze(lm, w, h) {
+  const [hr, vr] = oneEye(lm, w, h, 468, 33, 133, 159, 145);
+  const [hl, vl] = oneEye(lm, w, h, 473, 362, 263, 386, 374);
+  const hs = [hr, hl].filter((v) => v !== null), vs = [vr, vl].filter((v) => v !== null);
+  return [hs.length ? (mean(hs) - 0.5) * 2 : 0, vs.length ? (mean(vs) - 0.5) * 2 : null];
+}
+function headTurn(lm, w, h) {
+  const n = P(lm, 1, w, h)[0], a = P(lm, 234, w, h)[0], b = P(lm, 454, w, h)[0];
+  const s = b - a;
+  return Math.abs(s) < 1e-6 ? 0 : ((n - a) / s - 0.5) * 2;
+}
+
+class Win {  // keeps the last few tenths of a second of a number
+  constructor(s) { this.s = s; this.b = []; }
+  add(t, v) { if (v !== null && v !== undefined) this.b.push([t, v]); while (this.b.length && t - this.b[0][0] > this.s) this.b.shift(); }
+  median() { return this.b.length ? percentile(this.b.map((x) => x[1]), 50) : null; }
+  std() { if (this.b.length < 3) return 0; const a = this.b.map((x) => x[1]), mu = mean(a);
+          return Math.sqrt(mean(a.map((v) => (v - mu) ** 2))); }
+  clear() { this.b = []; }
+}
+function percentile(arr, p) {
+  const s = [...arr].sort((x, y) => x - y), k = (s.length - 1) * p / 100, f = Math.floor(k), c = Math.ceil(k);
+  return f === c ? s[f] : s[f] + (s[c] - s[f]) * (k - f);
+}
+
+// ------------------------------------------------------------ the judge (same rules as turn.py)
+function makeBaseline(samples) {
+  const mouth = samples.map((s) => s[0]), lip = samples.map((s) => s[1]), gx = samples.map((s) => s[2]);
+  const gy = samples.map((s) => s[3]).filter((v) => v !== null), turn = samples.map((s) => s[4]);
+  const mm = percentile(mouth, 50);
+  return { mouth: mm, mouthDelta: Math.max(0.03, 2 * (percentile(mouth, 95) - mm)),
+           lipThr: Math.max(0.005, 1.5 * percentile(lip, 95) + 0.002),
+           gx: percentile(gx, 50), gy: gy.length ? percentile(gy, 50) : 0, turn: percentile(turn, 50) };
+}
+function evaluateCues(base, mouth, lip, gx, gy, turn, faceOk) {
+  const c = { face: !!faceOk, head: false, gaze: false, lips: false, open: false };
+  if (!faceOk || !base || turn === null) return c;
+  c.head = Math.abs(turn - base.turn) > 0.5;
+  if (c.head) return c;
+  if (gx !== null && Math.abs(gx - base.gx) > 0.2) c.gaze = true;
+  if (gy !== null && Math.abs(gy - base.gy) > 0.3) c.gaze = true;
+  c.lips = lip !== null && lip > base.lipThr;
+  c.open = mouth !== null && mouth > base.mouth + base.mouthDelta;
+  return c;
+}
+function patienceFor(c, silence) {
+  if (!c.face) return [CFG.plainWait, ["no face: normal timer"]];
+  let t = CFG.baseWait; const why = [];
+  if (c.head) { t += CFG.awayExtra; why.push(`head turned +${CFG.awayExtra}s`); }
+  else if (c.gaze) { t += CFG.awayExtra; why.push(`looking away +${CFG.awayExtra}s`); }
+  else if (silence >= CFG.settle) {
+    if (c.lips) { t += CFG.lipsExtra; why.push(`lips moving +${CFG.lipsExtra}s`); }
+    if (c.open) { t += CFG.openExtra; why.push(`mouth open +${CFG.openExtra}s`); }
+  }
+  if (!why.length) why.push("facing screen, mouth closed");
+  return [Math.min(t, CFG.maxWait), why];
+}
+class Judge {
+  constructor() { this.turns = 0; this.avoided = 0; this.reset(); }
+  reset() { this.active = false; this.last = null; this.start = null; this.speech = 0; this.crossed = false; }
+  silence(t) { return this.active && this.last !== null ? Math.max(0, t - this.last) : 0; }
+  feed(t, speech, patience, dt) {
+    const ev = [];
+    if (speech) {
+      if (!this.active) { this.active = true; this.turns++; this.start = t; this.speech = 0; ev.push("start"); }
+      else if (this.crossed) { this.avoided++; ev.push("avoided"); }
+      this.crossed = false; this.last = t; this.speech += dt;
+      if (t - this.start >= CFG.maxTurn) { ev.push("end"); this.active = false; this.crossed = false; }
+      return ev;
+    }
+    if (!this.active) return ev;
+    const sil = t - this.last;
+    if (sil >= CFG.plainWait) this.crossed = true;
+    if (sil >= patience) { ev.push(this.speech >= CFG.minSpeech ? "end" : "discard"); this.active = false; this.crossed = false; }
+    return ev;
+  }
+  resume(t) { this.active = true; this.last = t; this.crossed = false; if (this.start === null) this.start = t; }
+}
+
+// ------------------------------------------------------------ microphone
+let ctx = null, rate = 48000, level = 0, noise = 0.004, vadRun = 0;
+const audioQ = [];
+function startAudio(stream) {
+  rate = ctx.sampleRate;
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(1024, 1, 1);
+  proc.onaudioprocess = (e) => {
+    const d = new Float32Array(e.inputBuffer.getChannelData(0));
+    let s = 0;
+    for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+    audioQ.push([performance.now() / 1000, d, Math.sqrt(s / d.length)]);
+  };
+  src.connect(proc);
+  proc.connect(ctx.destination);  // outputs silence; needed so the processor runs
+}
+function toWav16k(chunks, inRate) {
+  let n = 0;
+  for (const c of chunks) n += c.length;
+  const all = new Float32Array(n);
+  let o = 0;
+  for (const c of chunks) { all.set(c, o); o += c.length; }
+  const ratio = inRate / 16000, outLen = Math.floor(n / ratio), pcm = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const s = Math.floor(i * ratio), e = Math.min(n, Math.floor((i + 1) * ratio));
+    let acc = 0;
+    for (let j = s; j < e; j++) acc += all[j];
+    const v = e > s ? acc / (e - s) : (all[s] || 0);
+    pcm[i] = Math.max(-1, Math.min(1, v)) * 32767;
+  }
+  const buf = new ArrayBuffer(44 + pcm.length * 2), dv = new DataView(buf);
+  const w = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+  w(0, "RIFF"); dv.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 16000, true);
+  dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, "data");
+  dv.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Blob([buf], { type: "audio/wav" });
+}
+function playB64(b64) {
+  return new Promise((resolve) => {
+    const a = new Audio("data:audio/wav;base64," + b64);
+    a.onended = resolve; a.onerror = resolve;
+    a.play().catch(resolve);
+  });
+}
+
+// ------------------------------------------------------------ conversation state
+const video = $("cam");
+let landmarker = null, stream = null;
+const judge = new Judge();
+const sm = { mouth: new Win(0.3), gx: new Win(0.4), gy: new Win(0.4), turn: new Win(0.3) };
+const lips = new Win(0.4);
+let phase = "calibrating", base = null, calib = [], calibNoise = [], calibStart = null;
+let lastFace = -10, muteUntil = 0, plain = false;
+let preroll = [], utter = [], history = [], early = 0, replyTimes = [], turnEndT = null;
+let jobId = 0, abortCtl = null, banner = null;
+
+function show(text, color, secs = 4) { banner = { text, color, until: performance.now() / 1000 + secs }; }
+function backToListening() {
+  phase = "listening"; judge.reset(); utter = []; vadRun = 0;
+  muteUntil = performance.now() / 1000 + 0.4;
+}
+function cancelJob() { jobId++; if (abortCtl) abortCtl.abort(); }
+
+async function speak(b64, my) {
+  if (my !== jobId) return;
+  phase = "speaking";
+  if (turnEndT !== null) { replyTimes.push(performance.now() / 1000 - turnEndT); turnEndT = null; }
+  if (b64) await playB64(b64);
+  if (my === jobId) backToListening();
+}
+
+async function greet() {
+  phase = "greeting";
+  const my = ++jobId;
+  const fd = new FormData();
+  fd.append("lang", LANG); fd.append("level", LEVEL); fd.append("topic", TOPIC);
+  try {
+    const r = await fetch("/api/greet", { method: "POST", body: fd });
+    if (!r.ok) throw new Error(await r.text());
+    const j = await r.json();
+    if (my !== jobId) return;
+    $("ai").textContent = j.reply || "";
+    if (j.reply) history.push({ role: "assistant", content: j.reply });
+    await speak(j.audio, my);
+  } catch (e) {
+    console.error(e);
+    if (my === jobId) { backToListening(); show("Could not reach the AI. Just start talking.", "var(--red)"); }
+  }
+}
+
+async function submitTurn(t) {
+  phase = "thinking"; turnEndT = t;
+  const my = ++jobId;
+  abortCtl = new AbortController();
+  const fd = new FormData();
+  fd.append("audio", toWav16k(utter, rate), "turn.wav");
+  fd.append("lang", LANG); fd.append("level", LEVEL); fd.append("history", JSON.stringify(history.slice(-12)));
+  try {
+    const r = await fetch("/api/turn", { method: "POST", body: fd, signal: abortCtl.signal });
+    if (!r.ok) throw new Error(await r.text());
+    const j = await r.json();
+    if (my !== jobId) return;
+    if (!j.heard) { backToListening(); show("I didn't catch that. Could you say it again?", "var(--yellow)"); return; }
+    $("you").textContent = j.heard;
+    $("ai").textContent = j.reply || "";
+    history.push({ role: "user", content: j.heard });
+    if (j.reply) history.push({ role: "assistant", content: j.reply });
+    await speak(j.audio, my);
+  } catch (e) {
+    if (e.name === "AbortError" || my !== jobId) return;
+    console.error(e);
+    backToListening(); show("Something went wrong. Please speak again.", "var(--red)");
+  }
+}
+
+function recalibrate() {
+  cancelJob(); base = null; calib = []; calibNoise = []; calibStart = null;
+  judge.reset(); utter = []; phase = "calibrating";
+}
+function togglePlain() {
+  plain = !plain;
+  $("plainBtn").textContent = `Plain 1-second timer: ${plain ? "ON" : "OFF"} (press p)`;
+  show(plain ? "Plain 1-second timer ON (like normal assistants)" : `${APP} mode ON (the camera decides how long to wait)`, "var(--muted)");
+}
+
+// ------------------------------------------------------------ main loop (runs every screen frame)
+function tick() {
+  const t = performance.now() / 1000;
+
+  // eyes
+  let sig = null;
+  if (video.readyState >= 2 && video.videoWidth > 0) {
+    const res = landmarker.detectForVideo(video, performance.now());
+    if (res.faceLandmarks && res.faceLandmarks.length) {
+      const lm = res.faceLandmarks[0], w = video.videoWidth, h = video.videoHeight;
+      const m = mouthOpen(lm, w, h);
+      lips.add(t, m);
+      const [gx, gy] = gaze(lm, w, h), tr = headTurn(lm, w, h);
+      sig = { m, motion: lips.std(), gx, gy, tr };
+      lastFace = t;
+      sm.mouth.add(t, m); sm.gx.add(t, gx); sm.gy.add(t, gy); sm.turn.add(t, tr);
+    } else {
+      lips.clear();
+    }
+  }
+  const faceOk = t - lastFace < 0.3;
+
+  // ears
+  const batch = [];
+  while (audioQ.length) {
+    const [tc, d, rms] = audioQ.shift();
+    level = rms;
+    if (phase === "calibrating") { calibNoise.push(rms); continue; }
+    if (phase === "speaking" || phase === "greeting" || tc < muteUntil) { vadRun = 0; preroll = []; continue; }
+    const sp = rms > Math.max(0.01, noise * 3);
+    if (!sp) noise = noise * 0.995 + rms * 0.005;
+    vadRun = sp ? vadRun + 1 : 0;
+    batch.push([tc, vadRun >= 2, d]);
+  }
+  const speakingNow = vadRun >= 2;
+
+  // calibration: 3 seconds of face on screen
+  if (phase === "calibrating") {
+    if (sig) {
+      if (calibStart === null) calibStart = t;
+      calib.push([sig.m, sig.motion, sig.gx, sig.gy, sig.tr]);
+    } else { calibStart = null; calib = []; }
+    if (calibStart !== null && t - calibStart >= CFG.calib && calib.length >= 15) {
+      base = makeBaseline(calib);
+      if (calibNoise.length) noise = Math.max(0.002, percentile(calibNoise, 50));
+      calib = []; calibNoise = []; calibStart = null;
+      greet();
+    }
+  }
+
+  // how long to wait right now
+  const cues = base ? evaluateCues(base, sm.mouth.median(), sig ? sig.motion : null, sm.gx.median(), sm.gy.median(),
+                                   sm.turn.median(), faceOk) : { face: false };
+  const [patience, why] = plain ? [CFG.plainWait, ["plain 1-second timer (press p to switch back)"]]
+                                : patienceFor(cues, judge.silence(t));
+
+  // the turn
+  const prerollMax = Math.ceil(CFG.prerollS * rate / 1024);
+  for (const [tc, sp, d] of batch) {
+    if (phase === "listening") {
+      if (judge.active) utter.push(d);
+      else if (sp) { utter = preroll.concat([d]); preroll = []; }
+      else { preroll.push(d); if (preroll.length > prerollMax) preroll.shift(); }
+      for (const e of judge.feed(tc, sp, patience, d.length / rate)) {
+        if (e === "avoided") show("A normal 1-second timer would have cut you off here", "var(--green)");
+        else if (e === "discard") utter = [];
+        else if (e === "end") submitTurn(tc);
+      }
+    } else if (phase === "thinking") {
+      utter.push(d);
+      if (sp) {  // still talking: drop the answer and keep listening
+        cancelJob(); judge.resume(tc); phase = "listening"; early++; turnEndT = null;
+        show("Sorry, you were still talking. Go on.", "var(--orange)");
+      }
+    }
+  }
+  if (!batch.length && phase === "listening") {
+    for (const e of judge.feed(t, false, patience, 0)) {
+      if (e === "discard") utter = [];
+      else if (e === "end") submitTurn(t);
+    }
+  }
+
+  // screen
+  const sil = judge.silence(t);
+  let st, col;
+  if (phase === "calibrating") { st = "LOOK AT THE SCREEN, MOUTH CLOSED"; col = "var(--yellow)"; }
+  else if (phase === "greeting") { st = "GETTING READY..."; col = "var(--orange)"; }
+  else if (phase === "thinking") { st = "THINKING..."; col = "var(--orange)"; }
+  else if (phase === "speaking") { st = "SPEAKING"; col = "var(--purple)"; }
+  else if (!judge.active) { st = "YOUR TURN. SPEAK WHEN READY"; col = "var(--text)"; }
+  else if (speakingNow) { st = "LISTENING"; col = "var(--blue)"; }
+  else if (patience > CFG.plainWait + 0.2) { st = "YOU'RE THINKING. I'LL WAIT."; col = "var(--green)"; }
+  else { st = "LISTENING"; col = "var(--blue)"; }
+  const status = $("status");
+  status.textContent = st; status.style.color = col; status.style.borderColor = col; video.style.borderColor = col;
+
+  const bar = $("waitbar");
+  if (phase === "calibrating") {
+    $("waitline").textContent = calibStart === null ? "Waiting for your face..." : "Hold still for 3 seconds...";
+    bar.style.width = (calibStart === null ? 0 : Math.min(100, (t - calibStart) / CFG.calib * 100)) + "%";
+    bar.style.background = "var(--yellow)";
+    $("why").textContent = "";
+  } else {
+    $("waitline").textContent = `Silence ${sil.toFixed(1)} s      I wait up to ${patience.toFixed(1)} s`;
+    bar.style.width = Math.min(100, sil / Math.max(patience, 0.1) * 100) + "%";
+    bar.style.background = "var(--green)";
+    $("why").textContent = "why: " + why.join(", ");
+  }
+  $("c_gaze").classList.toggle("on", !!cues.gaze);
+  $("c_head").classList.toggle("on", !!cues.head);
+  $("c_lips").classList.toggle("on", !!cues.lips);
+  $("c_open").classList.toggle("on", !!cues.open);
+  $("noface").style.display = faceOk ? "none" : "block";
+  const avg = replyTimes.length ? (mean(replyTimes)).toFixed(1) + " s" : "-";
+  $("stats1").textContent = `Turns ${judge.turns}     Interruptions avoided ${judge.avoided}     Too-early replies ${early}`;
+  $("stats2").textContent = `Reply time ${avg}     Mode: ${plain ? "plain 1-second timer" : APP}`;
+  $("micbar").style.width = Math.min(100, level * 600) + "%";
+  const b = $("banner");
+  if (banner && banner.until > t) { b.style.display = "block"; b.textContent = banner.text; b.style.color = banner.color; }
+  else { b.style.display = "none"; banner = null; }
+
+  requestAnimationFrame(tick);
+}
+
+// ------------------------------------------------------------ start
+$("start").onclick = async () => {
+  ctx = ctx || new AudioContext();
+  $("start").disabled = true;
+  LANG = $("lang").value; LEVEL = $("level").value;
+  TOPIC = TOPICS[Math.floor(Math.random() * TOPICS.length)];
+  const msg = (m) => { $("setupMsg").textContent = m; };
+  try {
+    msg("Preparing the language pack (the first time can take a minute)...");
+    const fd = new FormData();
+    fd.append("lang", LANG);
+    const r = await fetch("/api/pack", { method: "POST", body: fd });
+    if (!r.ok) throw new Error("could not prepare the language pack");
+    msg("Loading face tracking...");
+    const fileset = await FilesetResolver.forVisionTasks(WASM);
+    try {
+      landmarker = await FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: FACE_MODEL, delegate: "GPU" }, runningMode: "VIDEO", numFaces: 1 });
+    } catch (e) {
+      landmarker = await FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: FACE_MODEL, delegate: "CPU" }, runningMode: "VIDEO", numFaces: 1 });
+    }
+    msg("Asking for the camera and microphone...");
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480 },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    video.srcObject = stream;
+    await video.play();
+    await ctx.resume();
+    startAudio(stream);
+    $("setup").style.display = "none";
+    $("app").classList.add("on");
+    requestAnimationFrame(tick);
+  } catch (e) {
+    console.error(e);
+    msg("Problem: " + (e.message || e) + ". Allow the camera and microphone, use Chrome or Edge, then try again.");
+    $("start").disabled = false;
+  }
+};
+$("plainBtn").onclick = togglePlain;
+$("recalBtn").onclick = recalibrate;
+$("stopBtn").onclick = () => { if (stream) stream.getTracks().forEach((tr) => tr.stop()); location.reload(); };
+document.addEventListener("keydown", (e) => {
+  if (!$("app").classList.contains("on")) return;
+  if (e.key === "p") togglePlain();
+  if (e.key === "r") recalibrate();
+});
+</script>
+</body>
+</html>

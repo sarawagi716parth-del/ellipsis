@@ -1,0 +1,8 @@
+# Python 3.11 on Windows. The AI model runs in Ollama (https://ollama.com), installed separately.
+mediapipe        # face points; also installs OpenCV (do not add opencv-python as well)
+numpy
+pillow
+sounddevice
+pysilero-vad
+faster-whisper
+piper-tts
