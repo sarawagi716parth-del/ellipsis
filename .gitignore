@@ -6,3 +6,5 @@ models/
 *.part
 *.csv
 face_landmarker.task
+deploy/registry-name.txt
+*.zip

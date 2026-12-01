@@ -80,3 +80,11 @@ Built in one sitting for the Build for Bharat hackathon (Scaler x Wispr Flow), R
 - Gemini 3.8 Flash model card: https://deepmind.google/models/model-cards/gemini-3-8-flash/
 - Piper voices: https://huggingface.co/rhasspy/piper-voices
 - PyPI wheel checks (piper-tts 1.8.0, faster-whisper 1.2.1, ctranslate2 4.9.1, onnxruntime 1.32.0, av 18.1.1, llama-cpp-python 0.3.38): pypi.org JSON API, 30 Nov 2026
+
+## 1 Dec 2026: one main folder and an Azure deploy script
+
+- Folder layout: everything now lives in `C:\ellipsis` (the old `C:\baatcheet` working folder is retired). The repository root is `C:\ellipsis`; the Step 1 experiment files moved to `research/step1/`.
+- Correction: Azure-side image builds (ACR Tasks, used by `az containerapp up --source`) are blocked on Azure for Students. The image is now built locally with Docker and pushed to a Basic registry.
+- Added `deploy/azure.ps1` (build, deploy, update, demo-on, demo-off, url, delete) and rewrote `DEPLOY.md`.
+- Cost plan: Container Apps scales to zero (free grant covers about 12.5 hours a month at 4 vCPU / 8 GiB), registry about 5 dollars a month, a 15 dollar budget alert.
+- Not done yet: the web version and the Docker image have not been run end to end. `.\deploy\azure.ps1 build` is that first real test.

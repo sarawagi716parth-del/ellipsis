@@ -1,59 +1,59 @@
-# Live demo: how the web version is hosted
+# Deploying Ellipsis
 
-Decided 30 Nov 2026, about one hour before the submission window closed.
+Updated 1 Dec 2026. The old version of this file used `az containerapp up --source .`. That builds the image inside Azure (ACR Tasks), which is blocked on Azure for Students and other free-credit subscriptions (`TasksOperationsNotAllowed`). The image is now built on your PC and uploaded.
 
 ## What runs where
 
 | Part | Where | Why |
 |---|---|---|
-| Camera, face tracking (MediaPipe in the browser), voice detection, turn-taking | The judge's browser (`web/index.html`) | Video never leaves the browser. No delay from sending frames to a server. |
-| Speech to text (Whisper), the AI (Ollama), the voice (Piper) | The server (`server.py`) | Too heavy for every browser. The server keeps no audio, text or history. |
+| Camera, face tracking (MediaPipe), voice detection, turn-taking | The visitor's browser (`web/index.html`) | Video never leaves the browser |
+| Speech to text (Whisper), the AI (Ollama), the voice (Piper) | The server (`server.py`, inside one Docker container) | Too heavy for every browser. The server keeps no audio, text or history |
 
-## For the submission: laptop + Cloudflare tunnel (chosen)
-
-Cost: nothing. No credits used. Uses the model already on the laptop (`gemma4:e2b-it-qat`).
-
-Why not Azure today: a cloud server needs a container of about 5 GB with the AI model inside. Building and uploading it was very unlikely to finish inside the hour. Also, a server that scales to zero to save credits takes minutes to wake up, so the first judge would see a dead page.
-
-Steps (Windows, PowerShell):
-
-1. Ollama is running (icon in the system tray).
-2. Window 1, start the server:
-   ```
-   cd C:\ellipsis
-   .venv\Scripts\Activate.ps1
-   $env:APP_NAME = "Ellipsis"          # the chosen project name
-   python server.py
-   ```
-   Wait for `Ready. Model: ...`. Open http://localhost:8000 in Chrome and try one turn.
-3. Window 2, open the tunnel:
-   ```
-   cloudflared tunnel --url http://localhost:8000
-   ```
-   It prints a link like `https://something.trycloudflare.com`. That is the live link.
-4. Keep the laptop on charge, sleep set to Never, and both windows open until 2 Dec. If either window closes, start it again; the tunnel then gives a **new** link, so update the README.
-
-## Later (optional): Azure Container Apps with the student credit
-
-Use this when the laptop cannot stay on. Container Apps gives a fixed HTTPS link and can scale to zero.
+## Option 1: free, from your laptop (for an occasional demo)
 
 ```
-winget install -e --id Microsoft.AzureCLI          # then reopen PowerShell
-az login
-az extension add --name containerapp --upgrade
-az provider register --namespace Microsoft.App
-az provider register --namespace Microsoft.OperationalInsights
 cd C:\ellipsis
-az containerapp up --name ellipsis --resource-group ellipsis-rg --location centralindia --source . --ingress external --target-port 8000
-az containerapp update --name ellipsis --resource-group ellipsis-rg --cpu 4 --memory 8Gi --min-replicas 1 --max-replicas 1
-az containerapp show --name ellipsis --resource-group ellipsis-rg --query properties.configuration.ingress.fqdn -o tsv
+.venv\Scripts\Activate.ps1
+python server.py                                   # wait for "Ready. Model: ..."
+cloudflared tunnel --url http://localhost:8000     # in a second window; prints an https link
 ```
+The link works only while the laptop is on and both windows are open. It changes every time the tunnel restarts.
 
-Spending control:
-- `--max-replicas 1`: never more than one copy running.
-- During judging keep `--min-replicas 1` (no cold start). After judging run `az containerapp update --name ellipsis --resource-group ellipsis-rg --min-replicas 0`: it scales to zero when nobody uses it, so idle time costs no compute.
-- Set a budget: Azure portal > Cost Management > Budgets > Add, for example 20 dollars, with email alerts at 50% and 100%.
-- To stop every charge: `az group delete --name ellipsis-rg --yes`.
-- If the cloud build is refused on the student subscription, build on the PC (`docker build -t ellipsis .`) and push the image to the registry that `az containerapp up` created. The upload is about 5 GB, so it is slow on home internet.
+## Option 2: Azure Container Apps (fixed https link, scales to zero)
 
-`--cpu 4 --memory 8Gi` is the largest size on the consumption plan. The default (0.5 CPU, 1 GiB) is too small for the AI model.
+### One-time setup
+1. Docker Desktop installed and running.
+2. Azure CLI: `winget install -e --id Microsoft.AzureCLI`, then close and reopen PowerShell.
+3. A budget alert, so the credit can never surprise you: Azure portal > Cost Management > Budgets > Add. Amount 15 dollars, email alerts at 50%, 80% and 100%.
+
+### Commands (PowerShell, in C:\ellipsis)
+
+| Command | What it does |
+|---|---|
+| `.\deploy\azure.ps1 build` | Builds the image and runs it on this PC at http://localhost:8000. Test one conversation before deploying. Stop it with `docker rm -f ellipsis-test` |
+| `.\deploy\azure.ps1 deploy` | First time: signs in, creates the Azure resources below, uploads the image, starts the app, prints the link |
+| `.\deploy\azure.ps1 update` | Rebuilds, uploads and rolls out a new version |
+| `.\deploy\azure.ps1 demo-on` | Keeps one copy running so visitors do not wait (billed while on) |
+| `.\deploy\azure.ps1 demo-off` | Back to scale to zero |
+| `.\deploy\azure.ps1 url` | Prints the link |
+| `.\deploy\azure.ps1 delete` | Deletes everything in Azure (asks you to type DELETE first) |
+
+If PowerShell refuses to run the script, run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+### What it creates (region `centralindia`, change `$Location` at the top of the script if needed)
+- Resource group `ellipsis-rg`
+- Container registry `ellipsisacr<5 digits>`, Basic tier (the name is saved in `deploy/registry-name.txt`)
+- Container Apps environment `ellipsis-env`: workload profiles type (a consumption-only environment would cap the app at 2 vCPU / 4 GiB), log storage off
+- Container app `ellipsis`: Consumption profile, 4 vCPU, 8 GiB, min 0 and max 1 copies, public https on port 8000
+
+### Cost
+- Container Apps: the first 180,000 vCPU-seconds and 360,000 GiB-seconds each month are free. At 4 vCPU / 8 GiB that is about 12.5 hours of running time a month.
+- Scale to zero: while nobody uses it, no compute is billed. The first visitor then waits a few minutes while Azure loads the large image. Use `demo-on` before a demo and `demo-off` after it.
+- Registry: Basic tier is about 0.167 dollars a day (about 5 dollars a month) with 10 GB included.
+- Expected total when it is mostly idle: about 5 dollars a month. `delete` stops everything.
+
+### If something goes wrong
+- Upload stops halfway: run `deploy` again; Docker resumes.
+- "region not available": change `$Location` in `deploy/azure.ps1` (for example `southindia`) and run `deploy` again.
+- Registry name taken: delete `deploy/registry-name.txt` and run `deploy` again.
+- The page loads but replies fail: run `az containerapp logs show -n ellipsis -g ellipsis-rg --follow` and look for the first error.

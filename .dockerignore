@@ -6,3 +6,9 @@ models
 tests
 *.zip
 *.csv
+
+research
+deploy
+docs
+*.task
+ellipsis
